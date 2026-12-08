@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLATFORM PAINTER — 2D Platformer</title>
+  <link rel="icon" type="image/svg+xml" href="assets/brush-icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD (visible during gameplay) -->
+    <header id="hud" class="hud hidden" aria-label="Game HUD">
+      <div class="hud-left">
+        <div class="hud-brand">
+          <img src="assets/brush-icon.svg" alt="" class="hud-logo" />
+          <span class="hud-game-title">PLATFORM PAINTER</span>
+        </div>
+        <div class="hud-round-pill">
+          <span id="hud-round-num" class="round-badge">R1</span>
+          <span id="hud-round-name" class="round-name">FIRST BRUSH</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="ink-widget" title="Remaining Magical Ink">
+          <div class="ink-label-row">
+            <span class="ink-title">INK</span>
+            <span id="hud-ink-pct" class="ink-pct">100%</span>
+          </div>
+          <div class="ink-bar-track">
+            <div id="hud-ink-fill" class="ink-bar-fill ink-high" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+
+        <div class="hud-stat" id="hud-timer-box">
+          <span class="stat-label">TIME</span>
+          <span id="hud-timer" class="stat-value">120s</span>
+        </div>
+
+        <div class="hud-stat hud-collectibles" title="Collectibles Collected">
+          <span class="collect-item"><span class="icon-star">★</span> <span id="hud-stars">0/3</span></span>
+          <span class="collect-item"><span class="icon-drop">💧</span> <span id="hud-drops">0/0</span></span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-hud-sound" class="btn-icon" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-restart" class="btn-hud" title="Restart Round (R)">↻ Restart</button>
+        <button id="btn-hud-pause" class="btn-hud btn-hud-pause" title="Pause (ESC)">❚❚ Pause</button>
+      </div>
+    </header>
+
+    <!-- Main Stage Container -->
+    <main class="stage-wrapper">
+      <canvas id="game-canvas" width="1200" height="675"></canvas>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section id="screen-menu" class="overlay-screen active" aria-label="Main Menu">
+        <div class="menu-card">
+          <div class="title-ribbon">G0040 • HAND-PAINTED 2D PLATFORMER</div>
+          <h1 class="game-title">
+            <span class="title-word-1">PLATFORM</span>
+            <span class="title-word-2">PAINTER</span>
+          </h1>
+          <p class="game-tagline">
+            Missing platforms. Limited ink. Paint your path through 5 hand-crafted worlds!
+          </p>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary btn-lg">▶ PLAY GAME</button>
+            <button id="btn-round-select" class="btn btn-secondary">🗺 ROUND SELECT</button>
+            <button id="btn-how-to-play" class="btn btn-accent">🖌 HOW TO PLAY</button>
+          </div>
+
+          <div class="sound-bar">
+            <label class="sound-toggle-label">
+              <input type="checkbox" id="chk-sound-enabled" checked />
+              <span>Sound Effects</span>
+            </label>
+            <div class="volume-control">
+              <span>Vol</span>
+              <input type="range" id="rng-volume" min="0" max="100" value="70" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROUND SELECT SCREEN -->
+      <section id="screen-rounds" class="overlay-screen" aria-label="Round Selection">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <h2>SELECT ROUND</h2>
+            <button id="btn-rounds-back" class="btn btn-sm btn-neutral">← Back</button>
+          </div>
+          <p class="panel-subtitle">Complete each round to unlock the next challenge.</p>
+          <div id="rounds-grid" class="rounds-grid"></div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY SCREEN -->
+      <section id="screen-howto" class="overlay-screen" aria-label="How To Play">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <h2>HOW TO PLAY</h2>
+            <button id="btn-howto-back" class="btn btn-sm btn-neutral">← Back</button>
+          </div>
+
+          <div class="howto-grid">
+            <div class="howto-box">
+              <h3>🎮 Controls</h3>
+              <ul>
+                <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> — Move Left / Right</li>
+                <li><kbd>SPACE</kbd> or <kbd>↑</kbd> — Jump</li>
+                <li><strong>Left Mouse Drag</strong> — Paint Horizontal or Vertical Platform</li>
+                <li><kbd>R</kbd> — Restart Current Round</li>
+                <li><kbd>ESC</kbd> — Pause Game</li>
+              </ul>
+            </div>
+
+            <div class="howto-box">
+              <h3>🖌 Platform Painting Rules</h3>
+              <ul>
+                <li>Paint only inside glowing <strong>dashed Paint Zones</strong>.</li>
+                <li>Longer strokes create longer platforms &amp; use more ink.</li>
+                <li>You <strong>cannot</strong> paint over yourself, hazards, or the exit.</li>
+                <li>Red preview = invalid placement (no ink is spent).</li>
+                <li>Painted platforms stay solid until the round ends!</li>
+              </ul>
+            </div>
+
+            <div class="howto-box">
+              <h3>🧪 Ink &amp; Collectibles</h3>
+              <ul>
+                <li><span class="dot dot-green"></span> Green &gt;50% • <span class="dot dot-yellow"></span> Yellow 20–50% • <span class="dot dot-red"></span> Red &lt;20%</li>
+                <li><strong>Ink Bottles</strong>: Refill your magical ink meter.</li>
+                <li><strong>Golden Drops</strong>: +150 bonus score.</li>
+                <li><strong>Stars (★)</strong>: +300 bonus score for bold exploration!</li>
+              </ul>
+            </div>
+
+            <div class="howto-box">
+              <h3>⚠️ Hazards</h3>
+              <ul>
+                <li><strong>Static &amp; Moving Spikes</strong>: Lethal on touch!</li>
+                <li><strong>Rotating Blades</strong>: Spin continuously along paths.</li>
+                <li><strong>Falling Blocks</strong>: Shake with <strong>!</strong> before dropping.</li>
+                <li><strong>Timed Danger Zones</strong>: Flash yellow before activating!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button id="btn-howto-play" class="btn btn-primary">Start Playing ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="overlay-screen" aria-label="Paused">
+        <div class="panel-card panel-compact">
+          <h2 class="modal-title">PAUSED</h2>
+          <p id="pause-round-label" class="panel-subtitle">Round 1: First Brush</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary">▶ RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">↻ RESTART ROUND</button>
+            <button id="btn-pause-rounds" class="btn btn-neutral">🗺 ROUND SELECT</button>
+            <button id="btn-pause-menu" class="btn btn-neutral">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY SCREEN -->
+      <section id="screen-victory" class="overlay-screen" aria-label="Level Completed">
+        <div class="panel-card panel-medium victory-card">
+          <div class="status-badge badge-win">ROUND CLEAR</div>
+          <h2 class="modal-title title-win">LEVEL COMPLETED!</h2>
+          <p id="victory-round-name" class="panel-subtitle">Round 1 — First Brush</p>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="sc-label">SCORE EARNED</span>
+              <span id="vic-score" class="sc-val">1,450</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">REMAINING INK</span>
+              <span id="vic-ink" class="sc-val">62%</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">COMPLETION TIME</span>
+              <span id="vic-time" class="sc-val">18.4s</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">COLLECTIBLES</span>
+              <span id="vic-collectibles" class="sc-val">★ 3/3 • 💧 2/2</span>
+            </div>
+          </div>
+
+          <div id="vic-breakdown" class="score-breakdown"></div>
+
+          <div class="modal-actions row-actions">
+            <button id="btn-next-round" class="btn btn-primary">NEXT ROUND ▶</button>
+            <button id="btn-vic-replay" class="btn btn-secondary">↻ REPLAY</button>
+            <button id="btn-vic-menu" class="btn btn-neutral">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER SCREEN -->
+      <section id="screen-gameover" class="overlay-screen" aria-label="Game Over">
+        <div class="panel-card panel-compact gameover-card">
+          <div class="status-badge badge-lose">TRY AGAIN</div>
+          <h2 id="gameover-reason" class="modal-title title-lose">HAZARD HIT!</h2>
+          <p id="gameover-detail" class="panel-subtitle">Watch out for spikes and moving traps.</p>
+
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn btn-primary">↻ RETRY ROUND</button>
+            <button id="btn-go-menu" class="btn btn-neutral">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL VICTORY SCREEN -->
+      <section id="screen-final" class="overlay-screen" aria-label="Masterpiece Completed">
+        <div class="panel-card panel-medium final-card">
+          <div class="trophy-burst" aria-hidden="true">🎨✨🏆✨🎨</div>
+          <div class="status-badge badge-gold">ALL 5 ROUNDS COMPLETED!</div>
+          <h2 class="modal-title title-gold">MASTERPIECE COMPLETED!</h2>
+          <p class="panel-subtitle">
+            You restored the missing platforms and conquered every canvas!
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="sc-label">TOTAL SCORE</span>
+              <span id="final-total-score" class="sc-val">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">TOTAL TIME</span>
+              <span id="final-total-time" class="sc-val">0.0s</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">ROUNDS CLEARED</span>
+              <span id="final-rounds" class="sc-val">5 / 5</span>
+            </div>
+            <div class="stat-card">
+              <span class="sc-label">TOTAL STARS</span>
+              <span id="final-stars" class="sc-val">★ 0 / 15</span>
+            </div>
+          </div>
+
+          <div class="modal-actions row-actions">
+            <button id="btn-play-again" class="btn btn-primary">🎨 PLAY AGAIN</button>
+            <button id="btn-final-menu" class="btn btn-neutral">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
