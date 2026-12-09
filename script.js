@@ -1946,25 +1946,33 @@
     }
   });
 
-  canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 2 && input.isDragging) {
+  let activePointerId = null;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button === 2 && input.isDragging) {
       input.isDragging = false;
+      activePointerId = null;
       return;
     }
-    if (e.button !== 0 || game.state !== 'playing') return;
+    if ((e.pointerType === 'mouse' && e.button !== 0) || game.state !== 'playing') return;
+    if (input.isDragging && activePointerId !== null) return;
     AudioMgr.ensureContext();
     const pos = getCanvasCoords(e.clientX, e.clientY);
+    activePointerId = e.pointerId;
     input.isDragging = true;
-    input.dragStartX = pos.x;
-    input.dragStartY = pos.y;
-    input.dragCurrX = pos.x;
-    input.dragCurrY = pos.y;
+    input.mouseX = Math.max(0, Math.min(CANVAS_W, pos.x));
+    input.mouseY = Math.max(0, Math.min(CANVAS_H, pos.y));
+    input.dragStartX = input.mouseX;
+    input.dragStartY = input.mouseY;
+    input.dragCurrX = input.mouseX;
+    input.dragCurrY = input.mouseY;
   });
 
   canvas.addEventListener('contextmenu', (e) => {
     if (game.state === 'playing') {
       e.preventDefault();
       input.isDragging = false;
+      activePointerId = null;
     }
   });
 
@@ -1973,9 +1981,11 @@
     input.right = false;
     input.jumpHeld = false;
     input.isDragging = false;
+    activePointerId = null;
   });
 
-  global.addEventListener('mousemove', (e) => {
+  global.addEventListener('pointermove', (e) => {
+    if (input.isDragging && activePointerId !== null && e.pointerId !== activePointerId) return;
     const pos = getCanvasCoords(e.clientX, e.clientY);
     input.mouseX = Math.max(0, Math.min(CANVAS_W, pos.x));
     input.mouseY = Math.max(0, Math.min(CANVAS_H, pos.y));
@@ -1985,14 +1995,23 @@
     }
   });
 
-  global.addEventListener('mouseup', (e) => {
-    if (e.button === 0 && input.isDragging && game.state === 'playing') {
+  global.addEventListener('pointerup', (e) => {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    activePointerId = null;
+    if ((e.pointerType !== 'mouse' || e.button === 0) && input.isDragging && game.state === 'playing') {
       const pos = getCanvasCoords(e.clientX, e.clientY);
       input.dragCurrX = Math.max(0, Math.min(CANVAS_W, pos.x));
       input.dragCurrY = Math.max(0, Math.min(CANVAS_H, pos.y));
       confirmPaint();
     } else {
       input.isDragging = false;
+    }
+  });
+
+  global.addEventListener('pointercancel', (e) => {
+    if (activePointerId === null || e.pointerId === activePointerId) {
+      input.isDragging = false;
+      activePointerId = null;
     }
   });
 
