@@ -1920,8 +1920,18 @@
     } else if (e.code === 'Escape' && !e.repeat) {
       if (input.isDragging) {
         input.isDragging = false;
+        activePointerId = null;
       } else if (game.state === 'playing' || game.state === 'paused') {
         togglePause();
+      }
+    } else if (e.code === 'Enter' && !e.repeat) {
+      if (e.target && e.target.tagName === 'BUTTON') return;
+      if (game.state === 'victory' && game.currentRoundIndex + 1 < LEVELS.length) {
+        e.preventDefault();
+        startRound(game.currentRoundIndex + 1, true);
+      } else if (game.state === 'gameover') {
+        e.preventDefault();
+        restartCurrentRound();
       }
     }
   });
