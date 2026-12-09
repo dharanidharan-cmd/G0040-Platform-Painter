@@ -450,6 +450,15 @@ input:focus-visible {
   background: #f1f5f9;
 }
 
+.btn-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.rounds-footer {
+  margin-top: 16px;
+}
+
 .sound-bar {
   margin-top: 18px;
   padding-top: 14px;

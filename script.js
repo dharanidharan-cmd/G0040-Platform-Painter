@@ -231,8 +231,22 @@
     showScreen('menu');
   }
 
+  let resetProgressArmed = false;
+  let resetProgressTimer = null;
+
+  function disarmProgressReset() {
+    resetProgressArmed = false;
+    if (resetProgressTimer) {
+      global.clearTimeout(resetProgressTimer);
+      resetProgressTimer = null;
+    }
+    const btn = document.getElementById('btn-reset-progress');
+    if (btn) btn.textContent = '🗑 Reset Progress';
+  }
+
   function openRoundSelect() {
     game.state = 'rounds';
+    disarmProgressReset();
     renderRoundSelect();
     showScreen('rounds');
   }
@@ -2023,6 +2037,24 @@
   document.getElementById('btn-round-select').addEventListener('click', openRoundSelect);
   document.getElementById('btn-how-to-play').addEventListener('click', openHowToPlay);
   document.getElementById('btn-rounds-back').addEventListener('click', openMenu);
+  document.getElementById('btn-reset-progress').addEventListener('click', () => {
+    const btn = document.getElementById('btn-reset-progress');
+    if (!resetProgressArmed) {
+      resetProgressArmed = true;
+      btn.textContent = '⚠ Click Again to Confirm';
+      resetProgressTimer = global.setTimeout(disarmProgressReset, 3500);
+      return;
+    }
+    save.unlockedRound = 1;
+    save.bestScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    save.bestStars = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    game.sessionScores = {};
+    game.sessionTimes = {};
+    game.sessionStars = {};
+    persistSave();
+    disarmProgressReset();
+    renderRoundSelect();
+  });
   document.getElementById('btn-howto-back').addEventListener('click', openMenu);
   document.getElementById('btn-howto-play').addEventListener('click', () => {
     AudioMgr.ensureContext();
