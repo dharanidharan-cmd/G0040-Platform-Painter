@@ -1915,12 +1915,18 @@
         player.jumpBufferTimer = JUMP_BUFFER_TIME;
       }
       input.jumpHeld = true;
-    } else if (e.code === 'KeyR') {
+    } else if (e.code === 'KeyR' && !e.repeat) {
       if (['playing', 'paused', 'gameover'].includes(game.state)) {
         restartCurrentRound();
       }
-    } else if (e.code === 'Escape') {
-      if (game.state === 'playing' || game.state === 'paused') {
+    } else if (e.code === 'KeyM' && !e.repeat) {
+      save.soundEnabled = !save.soundEnabled;
+      persistSave();
+      syncSoundUI();
+    } else if (e.code === 'Escape' && !e.repeat) {
+      if (input.isDragging) {
+        input.isDragging = false;
+      } else if (game.state === 'playing' || game.state === 'paused') {
         togglePause();
       }
     }
@@ -1941,6 +1947,10 @@
   });
 
   canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 2 && input.isDragging) {
+      input.isDragging = false;
+      return;
+    }
     if (e.button !== 0 || game.state !== 'playing') return;
     AudioMgr.ensureContext();
     const pos = getCanvasCoords(e.clientX, e.clientY);
@@ -1949,6 +1959,20 @@
     input.dragStartY = pos.y;
     input.dragCurrX = pos.x;
     input.dragCurrY = pos.y;
+  });
+
+  canvas.addEventListener('contextmenu', (e) => {
+    if (game.state === 'playing') {
+      e.preventDefault();
+      input.isDragging = false;
+    }
+  });
+
+  global.addEventListener('blur', () => {
+    input.left = false;
+    input.right = false;
+    input.jumpHeld = false;
+    input.isDragging = false;
   });
 
   global.addEventListener('mousemove', (e) => {
