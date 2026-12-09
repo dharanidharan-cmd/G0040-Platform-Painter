@@ -270,6 +270,7 @@ html, body {
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
 }
 
 /* ==================== OVERLAY SCREENS ==================== */
@@ -409,6 +410,14 @@ html, body {
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.btn-hud:focus-visible,
+.btn-icon:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--pastel-cyan);
+  outline-offset: 2px;
 }
 
 .btn-lg {
