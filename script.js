@@ -454,6 +454,59 @@
     };
   }
 
+  /**
+   * Returns true if a painted platform rectangle overlaps any spike, falling block, or rotating blade.
+   */
+  function rectOverlapsAnyHazard(rect) {
+    for (const h of game.hazards) {
+      if (h.type === 'staticSpike' || h.type === 'movingSpike' || h.type === 'falling') {
+        if (rectsOverlap(rect, h)) return true;
+      } else if (h.type === 'rotating') {
+        if (circleIntersectsRect(h.x, h.y, h.radius + 4, rect)) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Validates a candidate painted platform and returns an error label, or '' if valid.
+   */
+  function getPaintInvalidReason(rect, length, cost) {
+    if (length < MIN_PAINT_LEN) {
+      return `TOO SHORT (MIN ${MIN_PAINT_LEN}px)`;
+    }
+    if (!game.level.paintZones.some((z) => rectContainedIn(rect, z))) {
+      return 'OUTSIDE PAINT ZONE';
+    }
+    if (cost > game.ink) {
+      return 'NOT ENOUGH INK';
+    }
+
+    const playerPad = {
+      x: player.x - 4,
+      y: player.y - 4,
+      w: player.w + 8,
+      h: player.h + 8
+    };
+    if (rectsOverlap(rect, playerPad)) {
+      return 'OVER PLAYER';
+    }
+    if (rectOverlapsAnyHazard(rect)) {
+      return 'OVER OBSTACLE';
+    }
+    if (rectsOverlap(rect, game.level.exit)) {
+      return 'OVER EXIT DOOR';
+    }
+
+    const rectArea = rect.w * rect.h;
+    for (const p of getAllSolidPlatforms()) {
+      if (overlapArea(rect, p) > rectArea * 0.55) {
+        return 'OVERLAPS PLATFORM';
+      }
+    }
+    return '';
+  }
+
   function computePaintPreview() {
     if (!input.isDragging || !game.level) return null;
 
@@ -491,82 +544,9 @@
 
     const length = Math.max(rect.w, rect.h);
     const cost = Math.ceil(length * INK_COST_PER_PX);
+    const reason = getPaintInvalidReason(rect, length, cost);
 
-    let valid = true;
-    let reason = '';
-
-    if (length < MIN_PAINT_LEN) {
-      valid = false;
-      reason = `TOO SHORT (MIN ${MIN_PAINT_LEN}px)`;
-    }
-
-    // Must be inside a designated paintable zone
-    if (valid) {
-      const inZone = game.level.paintZones.some((z) => rectContainedIn(rect, z));
-      if (!inZone) {
-        valid = false;
-        reason = 'OUTSIDE PAINT ZONE';
-      }
-    }
-
-    // Must have enough ink
-    if (valid && cost > game.ink) {
-      valid = false;
-      reason = 'NOT ENOUGH INK';
-    }
-
-    // Cannot paint over player (with small 4px safety padding)
-    if (valid) {
-      const playerPad = {
-        x: player.x - 4,
-        y: player.y - 4,
-        w: player.w + 8,
-        h: player.h + 8
-      };
-      if (rectsOverlap(rect, playerPad)) {
-        valid = false;
-        reason = 'OVER PLAYER';
-      }
-    }
-
-    // Cannot paint over hazards (spikes, rotating blades, falling obstacles)
-    if (valid) {
-      for (const h of game.hazards) {
-        if (h.type === 'staticSpike' || h.type === 'movingSpike' || h.type === 'falling') {
-          if (rectsOverlap(rect, h)) {
-            valid = false;
-            reason = 'OVER OBSTACLE';
-            break;
-          }
-        } else if (h.type === 'rotating') {
-          if (circleIntersectsRect(h.x, h.y, h.radius + 4, rect)) {
-            valid = false;
-            reason = 'OVER OBSTACLE';
-            break;
-          }
-        }
-      }
-    }
-
-    // Cannot paint over the Exit Door
-    if (valid && rectsOverlap(rect, game.level.exit)) {
-      valid = false;
-      reason = 'OVER EXIT DOOR';
-    }
-
-    // Prevent painting mostly buried inside an existing solid platform
-    if (valid) {
-      const rectArea = rect.w * rect.h;
-      for (const p of getAllSolidPlatforms()) {
-        if (overlapArea(rect, p) > rectArea * 0.55) {
-          valid = false;
-          reason = 'OVERLAPS PLATFORM';
-          break;
-        }
-      }
-    }
-
-    return { rect, length, cost, valid, reason };
+    return { rect, length, cost, valid: reason === '', reason };
   }
 
   function confirmPaint() {
